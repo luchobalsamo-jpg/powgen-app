@@ -1,0 +1,1115 @@
+import { useState, useMemo, useRef } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+
+const POWGEN_BLUE = "#0b5a83";
+
+// ─── AUTH SYSTEM ──────────────────────────────────────────────────────────────
+// 3 main profiles: admin, manager, sales-assistant
+// Sales-assistant has sub-profiles (the 8 sellers)
+
+const MAIN_PROFILES = [
+  { username: "creador",   password: "creador1",  name: "Creador",          role: "admin",   avatar: "CR" },
+  { username: "gerente",   password: "gerente1",  name: "Gerente de Ventas", role: "manager", avatar: "GV" },
+  { username: "asistencia",password: "asistencia1",name:"Asistencia de Ventas",role:"assistant",avatar:"AV" },
+];
+
+const INITIAL_SELLERS = [
+  { username:"brenda1",    password:"brenda1",    name:"Brenda",    avatar:"BR" },
+  { username:"demis1",     password:"demis1",     name:"Demis",     avatar:"DE" },
+  { username:"roman1",     password:"roman1",     name:"Román",     avatar:"RO" },
+  { username:"valen1",     password:"valen1",     name:"Valentina", avatar:"VA" },
+  { username:"tomas1",     password:"tomas1",     name:"Tomás",     avatar:"TO" },
+  { username:"silvio1",    password:"silvio1",    name:"Silvio",    avatar:"SI" },
+  { username:"alejandra1", password:"alejandra1", name:"Alejandra", avatar:"AL" },
+];
+
+// ─── ONEDRIVE FILES ───────────────────────────────────────────────────────────
+const ONEDRIVE_FILES = [
+  { name:"ITEM 1 SCA 275 kVA STB-250 kVA Prime.docx",   folder:"LINEA SCANIA Diesel", brand:"Scania Diesel", modelo:"SCA 275" },
+  { name:"ITEM 1 SCA 330 kVA STB-300 kVA Prime.docx",   folder:"LINEA SCANIA Diesel", brand:"Scania Diesel", modelo:"SCA 330" },
+  { name:"ITEM 1 SCA 360 kVA STB-325 kVA Prime.docx",   folder:"LINEA SCANIA Diesel", brand:"Scania Diesel", modelo:"SCA 360" },
+  { name:"ITEM 1 SCA 380 kVA STB-350 kVA Prime.docx",   folder:"LINEA SCANIA Diesel", brand:"Scania Diesel", modelo:"SCA 380" },
+  { name:"ITEM 1 SCA 455 kVA STB-400 kVA Prime.docx",   folder:"LINEA SCANIA Diesel", brand:"Scania Diesel", modelo:"SCA 455" },
+  { name:"ITEM 1 SCA 500 kVA STB-450 kVA Prime.docx",   folder:"LINEA SCANIA Diesel", brand:"Scania Diesel", modelo:"SCA 500" },
+  { name:"ITEM 1 SCA 550 kVA STB-500 kVA Prime.docx",   folder:"LINEA SCANIA Diesel", brand:"Scania Diesel", modelo:"SCA 550" },
+  { name:"ITEM 1 SCA 613 kVA STB-555 kVA Prime.docx",   folder:"LINEA SCANIA Diesel", brand:"Scania Diesel", modelo:"SCA 613" },
+  { name:"ITEM 1 SCA 668 kVA STB-600 kVA Prime.docx",   folder:"LINEA SCANIA Diesel", brand:"Scania Diesel", modelo:"SCA 668" },
+  { name:"ITEM 1 SCA 706 kVA STB-640 kVA Prime.docx",   folder:"LINEA SCANIA Diesel", brand:"Scania Diesel", modelo:"SCA 706" },
+  { name:"ITEM 1 SCA 770 kVA STB-700 kVA Prime.docx",   folder:"LINEA SCANIA Diesel", brand:"Scania Diesel", modelo:"SCA 770" },
+  { name:"Modulos Powgen.docx",                          folder:"LINEA SCANIA Diesel", brand:"Scania Diesel", modelo:"General" },
+  { name:"ITEM 1 JD 50 Kva Stan By-45 kVA Prime.docx",  folder:"LINEA JD",            brand:"John Deere",    modelo:"JD 50" },
+  { name:"ITEM 1 JD 76 Kva Stan By-70 kVA Prime.docx",  folder:"LINEA JD",            brand:"John Deere",    modelo:"JD 76" },
+  { name:"ITEM 1 JD 110 Kva Stan By-100 kVA Prime.docx",folder:"LINEA JD",            brand:"John Deere",    modelo:"JD 110" },
+  { name:"ITEM 1 JD 135 Kva Stan By-123 Kva Prime.docx",folder:"LINEA JD",            brand:"John Deere",    modelo:"JD 135" },
+  { name:"ITEM 1 JD 175 Kva Stan By-160 kVA Prime.docx",folder:"LINEA JD",            brand:"John Deere",    modelo:"JD 175" },
+  { name:"ITEM 1 JD 200 Kva Stan By-180 kVA Prime.docx",folder:"LINEA JD",            brand:"John Deere",    modelo:"JD 200" },
+  { name:"ITEM 1 SCA 220 kVA STB-200 kVA Prime GAS.docx",folder:"LINEA SCANIA Gas",  brand:"Scania Gas",    modelo:"SCA 220" },
+  { name:"ITEM 1 SCA 270 kVA STB-250 kVA Prime GAS.docx",folder:"LINEA SCANIA Gas",  brand:"Scania Gas",    modelo:"SCA 270" },
+  { name:"ITEM 1 SCA 330 kVA STB-300 kVA Prime GAS.docx",folder:"LINEA SCANIA Gas",  brand:"Scania Gas",    modelo:"SCA 330" },
+  { name:"ITEM 1 SCA 380 kVA STB-350 kVA Prime GAS.docx",folder:"LINEA SCANIA Gas",  brand:"Scania Gas",    modelo:"SCA 380" },
+  { name:"ITEM 1 SCA 400 kVA STB-364 kVA Prime GAS.docx",folder:"LINEA SCANIA Gas",  brand:"Scania Gas",    modelo:"SCA 400" },
+  { name:"ITEM 1 SCA 500 kVA STB-455 kVA Prime GAS.docx",folder:"LINEA SCANIA Gas",  brand:"Scania Gas",    modelo:"SCA 500" },
+  { name:"Modulos Powgen.docx",                           folder:"LINEA SCANIA Gas",  brand:"Scania Gas",    modelo:"General" },
+  { name:"ITEM 1 FPT 55 Kva Stan By-50 kVA Prime.docx",  folder:"LINEA FPT Gas",     brand:"FPT Gas",       modelo:"FPT 55" },
+  { name:"ITEM 1 FPT 110 Kva Stan By-100 kVA Prime.docx",folder:"LINEA FPT Gas",     brand:"FPT Gas",       modelo:"FPT 110" },
+  { name:"Modulos Powgen.docx",                           folder:"LINEA FPT Gas",     brand:"FPT Gas",       modelo:"General" },
+  { name:"ITEM 1 WPG33 - 30.docx",     folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"WPG33" },
+  { name:"ITEM 1 WPG55 - 50.docx",     folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"WPG55" },
+  { name:"ITEM 1 WPG110 - 100.docx",   folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"WPG110" },
+  { name:"ITEM 1 WPG138 - 125.docx",   folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"WPG138" },
+  { name:"ITEM 1 WPG165 - 150.docx",   folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"WPG165" },
+  { name:"ITEM 1 WPG220 - 200.docx",   folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"WPG220" },
+  { name:"ITEM 1 WPG275 - 250.docx",   folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"WPG275" },
+  { name:"ITEM 1 WPG350 - 320.docx",   folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"WPG350" },
+  { name:"ITEM 1 WPG440 - 400.docx",   folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"WPG440" },
+  { name:"ITEM 1 WPG550 - 500.docx",   folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"WPG550" },
+  { name:"ITEM 1 WPG700 - 640.docx",   folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"WPG700" },
+  { name:"ITEM 1 WPG825 - 750.docx",   folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"WPG825" },
+  { name:"ITEM 1 WPG1000 - 900.docx",  folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"WPG1000" },
+  { name:"ITEM 1 WPG1100 - 1000.docx", folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"WPG1100" },
+  { name:"ITEM 1 WPG1250 - 1125.docx", folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"WPG1250" },
+  { name:"ITEM 1 WPG1400 - 1250.docx", folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"WPG1400" },
+  { name:"ITEM 1 WPG1650 - 1500.docx", folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"WPG1650" },
+  { name:"ITEM 1 WPG1900 - 1750.docx", folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"WPG1900" },
+  { name:"ITEM 1 WPG2000 - 1875.docx", folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"WPG2000" },
+  { name:"ITEM 1 WPG2250 - 2000.docx", folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"WPG2250" },
+  { name:"ITEM 1 WPG2500 - 2250.docx", folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"WPG2500" },
+  { name:"ITEM 1 WPG2750 - 2500.docx", folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"WPG2750" },
+  { name:"ITEM 1 WPG3000 - 2750.docx", folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"WPG3000" },
+  { name:"ITEM 1 WPG3300 - 3000.docx", folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"WPG3300" },
+  { name:"ITEM 1 WPG3575 - 3250.docx", folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"WPG3575" },
+  { name:"ITEM 1 WPG4125 - 3750.docx", folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"WPG4125" },
+  { name:"Modulos Weichai.docx",        folder:"LINEA WEICHAI Diesel", brand:"Weichai Diesel", modelo:"General" },
+  { name:"ITEM 1 WGPG125 - 100.docx",  folder:"LINEA WEICHAI Gas", brand:"Weichai Gas", modelo:"WGPG125" },
+  { name:"ITEM 1 WGPG188 - 120.docx",  folder:"LINEA WEICHAI Gas", brand:"Weichai Gas", modelo:"WGPG188" },
+  { name:"ITEM 1 WGPG312 - 250.docx",  folder:"LINEA WEICHAI Gas", brand:"Weichai Gas", modelo:"WGPG312" },
+  { name:"ITEM 1 WGPG625 - 500.docx",  folder:"LINEA WEICHAI Gas", brand:"Weichai Gas", modelo:"WGPG625" },
+  { name:"ITEM 1 WGPG1000 - 800.docx", folder:"LINEA WEICHAI Gas", brand:"Weichai Gas", modelo:"WGPG1000" },
+  { name:"ITEM 1 WGPG1375 - 1100.docx",folder:"LINEA WEICHAI Gas", brand:"Weichai Gas", modelo:"WGPG1375" },
+  { name:"ITEM 1 WGPG1750 - 1400.docx",folder:"LINEA WEICHAI Gas", brand:"Weichai Gas", modelo:"WGPG1750" },
+  { name:"Modulos Weichai.docx",        folder:"LINEA WEICHAI Gas", brand:"Weichai Gas", modelo:"General" },
+];
+const ONEDRIVE_FOLDERS = [...new Set(ONEDRIVE_FILES.map(f => f.folder))];
+
+// ─── GEL DATA ─────────────────────────────────────────────────────────────────
+const gelByBrand = {
+  "Scania Diesel": [
+    {modelo:"SCA 275",standby:275,prime:250,combustible:"Diésel"},
+    {modelo:"SCA 330",standby:330,prime:300,combustible:"Diésel"},
+    {modelo:"SCA 380",standby:380,prime:350,combustible:"Diésel"},
+    {modelo:"SCA 455",standby:455,prime:400,combustible:"Diésel"},
+    {modelo:"SCA 550",standby:550,prime:500,combustible:"Diésel"},
+    {modelo:"SCA 706",standby:706,prime:640,combustible:"Diésel"},
+    {modelo:"SCA 770",standby:770,prime:700,combustible:"Diésel"},
+  ],
+  "Scania Gas": [
+    {modelo:"SCA 220",standby:220,prime:200,combustible:"Gas"},
+    {modelo:"SCA 380",standby:380,prime:350,combustible:"Gas"},
+    {modelo:"SCA 500",standby:500,prime:455,combustible:"Gas"},
+  ],
+  "John Deere": [
+    {modelo:"JD 50",standby:50,prime:45,combustible:"Diésel"},
+    {modelo:"JD 110",standby:110,prime:100,combustible:"Diésel"},
+    {modelo:"JD 200",standby:200,prime:180,combustible:"Diésel"},
+  ],
+  "FPT Gas": [
+    {modelo:"FPT 55",standby:55,prime:50,combustible:"Gas"},
+    {modelo:"FPT 110",standby:110,prime:100,combustible:"Gas"},
+  ],
+  "Weichai Diesel": [
+    {modelo:"WPG110",standby:110,prime:100,combustible:"Diésel"},
+    {modelo:"WPG550",standby:550,prime:500,combustible:"Diésel"},
+    {modelo:"WPG1000",standby:1000,prime:900,combustible:"Diésel"},
+    {modelo:"WPG2500",standby:2500,prime:2250,combustible:"Diésel"},
+  ],
+  "Weichai Gas": [
+    {modelo:"WGPG312",standby:312,prime:250,combustible:"Gas"},
+    {modelo:"WGPG625",standby:625,prime:500,combustible:"Gas"},
+    {modelo:"WGPG1750",standby:1750,prime:1400,combustible:"Gas"},
+  ],
+};
+
+// ─── SEED CLIENTS ─────────────────────────────────────────────────────────────
+const INIT_CLIENTS = [
+  {id:1,nombre:"Acería del Norte S.A.",    sector:"Industria",   contacto:"Juan Pérez",       email:"j.perez@aceria.com",    tel:"+54 11 4444-5555",estado:"Activo",     vendedor:"brenda1"},
+  {id:2,nombre:"Frigorífico La Pampa",     sector:"Alimentación",contacto:"María López",      email:"m.lopez@lapampa.com",   tel:"+54 11 3333-2222",estado:"Prospecto",  vendedor:"demis1"},
+  {id:3,nombre:"Puerto Madryn Logística",  sector:"Logística",   contacto:"Roberto Silva",    email:"r.silva@pmlog.com",     tel:"+54 280 4455-667",estado:"Activo",     vendedor:"brenda1"},
+  {id:4,nombre:"Hospital Reg. Bariloche", sector:"Salud",       contacto:"Dra. Cecilia Vega",email:"cvega@hospital.gob.ar", tel:"+54 294 4422-111",estado:"Activo",     vendedor:"roman1"},
+  {id:5,nombre:"Minera Patagonia S.A.",   sector:"Minería",     contacto:"Ing. Pablo Ruiz",  email:"p.ruiz@minera.com",     tel:"+54 387 4512-990",estado:"Negociación",vendedor:"demis1"},
+];
+
+const PIPELINE_STAGES = ["Prospecto","Contactado","Presentación","Negociación","Cerrado"];
+
+// ─── UTILS ────────────────────────────────────────────────────────────────────
+const fmt = n => new Intl.NumberFormat("es-AR",{style:"currency",currency:"USD",maximumFractionDigits:0}).format(n);
+const SC = {Aprobada:"#10b981",Pendiente:"#f59e0b",Negociación:"#3b82f6",Enviada:"#8b5cf6",Rechazada:"#ef4444",Activo:"#10b981",Prospecto:"#f59e0b",Cerrado:"#10b981",Contactado:"#3b82f6",Presentación:"#8b5cf6"};
+
+const fileIcon = (name) => {
+  const ext = name.split(".").pop().toLowerCase();
+  if (ext==="pdf")  return {icon:"📕", color:"#ef4444", label:"PDF"};
+  if (ext==="docx"||ext==="doc") return {icon:"📘", color:"#3b82f6", label:"DOCX"};
+  if (ext==="pptx"||ext==="ppt") return {icon:"📙", color:"#f97316", label:"PPTX"};
+  if (ext==="xlsx"||ext==="xls") return {icon:"📗", color:"#10b981", label:"XLSX"};
+  return {icon:"📄", color:"#8b5cf6", label:ext.toUpperCase()};
+};
+
+// ─── ATOMS ────────────────────────────────────────────────────────────────────
+function Bdg({label,color}){return <span style={{background:color+"22",color,border:`1px solid ${color}44`}} className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold whitespace-nowrap">{label}</span>;}
+
+function Av({initials,size=36}){
+  const clrs=["#0b5a83","#059669","#7c3aed","#db2777","#d97706","#dc2626","#0891b2"];
+  const c=clrs[(initials||"A").charCodeAt(0)%clrs.length];
+  return <div style={{width:size,height:size,minWidth:size,background:c,borderRadius:"50%",display:"flex",alignItems:"center",justifyContent:"center",fontSize:size*.33,fontWeight:800,color:"#fff"}}>{initials}</div>;
+}
+
+function InpTxt({label,value,onChange,placeholder,type="text"}){
+  return (
+    <div>
+      <label className="block text-xs font-bold tracking-widest uppercase mb-2" style={{color:"rgba(255,255,255,0.4)"}}>{label}</label>
+      <input type={type} value={value} onChange={onChange} placeholder={placeholder||""}
+        className="w-full rounded-xl px-4 py-3 text-sm outline-none" style={{background:"rgba(255,255,255,0.07)",border:"1px solid rgba(255,255,255,0.12)",color:"#fff"}}/>
+    </div>
+  );
+}
+
+// ─── BG LOGO WATERMARK ────────────────────────────────────────────────────────
+function BgLogo(){
+  return (
+    <div className="fixed inset-0 flex items-center justify-center pointer-events-none select-none" style={{zIndex:0,marginLeft:250}}>
+      <svg viewBox="0 0 900 260" style={{width:"58vw",maxWidth:680,opacity:0.028}} fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="5" y="5" width="890" height="160" rx="20" stroke="white" strokeWidth="8"/>
+        <text x="55" y="124" fontFamily="'DM Sans',Arial,sans-serif" fontWeight="900" fontSize="118" fill="white" letterSpacing="-3">POW</text>
+        <line x1="448" y1="10" x2="448" y2="160" stroke="white" strokeWidth="8"/>
+        <text x="462" y="124" fontFamily="'DM Sans',Arial,sans-serif" fontWeight="900" fontSize="118" fill="white" letterSpacing="-3">GEN</text>
+        <text x="450" y="224" fontFamily="'DM Sans',Arial,sans-serif" fontWeight="700" fontSize="26" fill="white" letterSpacing="14" textAnchor="middle">SOLUCIONES ENERGÉTICAS</text>
+      </svg>
+    </div>
+  );
+}
+
+// ─── LOGIN ────────────────────────────────────────────────────────────────────
+function Login({onLogin}){
+  const [u,setU]=useState("");
+  const [p,setP]=useState("");
+  const [err,setErr]=useState("");
+  const [show,setShow]=useState(false);
+
+  function go(){
+    const found=MAIN_PROFILES.find(x=>x.username===u.trim().toLowerCase()&&x.password===p);
+    if(found){setErr("");onLogin(found);}
+    else setErr("Usuario o contraseña incorrectos");
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center relative overflow-hidden"
+      style={{background:`linear-gradient(148deg,${POWGEN_BLUE} 0%,${POWGEN_BLUE} 55%,#f0f2f5 55%,#f0f2f5 100%)`}}>
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" style={{zIndex:0}}>
+        <svg viewBox="0 0 900 260" style={{width:"72vw",maxWidth:840,opacity:0.055}} fill="none">
+          <rect x="5" y="5" width="890" height="160" rx="20" stroke="white" strokeWidth="9"/>
+          <text x="55" y="124" fontFamily="'DM Sans',Arial,sans-serif" fontWeight="900" fontSize="118" fill="white">POW</text>
+          <line x1="448" y1="10" x2="448" y2="160" stroke="white" strokeWidth="9"/>
+          <text x="462" y="124" fontFamily="'DM Sans',Arial,sans-serif" fontWeight="900" fontSize="118" fill="white">GEN</text>
+          <text x="450" y="220" fontFamily="'DM Sans',Arial,sans-serif" fontWeight="700" fontSize="26" fill="white" letterSpacing="14" textAnchor="middle">SOLUCIONES ENERGÉTICAS</text>
+        </svg>
+      </div>
+      <motion.div initial={{opacity:0,scale:.96}} animate={{opacity:1,scale:1}}
+        className="relative z-10 w-full max-w-md mx-4 rounded-3xl p-10 space-y-5"
+        style={{background:"rgba(5,10,25,0.93)",border:"1px solid rgba(255,255,255,0.1)"}}>
+        <div className="flex flex-col items-center mb-3">
+          <div style={{display:"inline-flex",border:"3px solid #fff",borderRadius:12,padding:"8px 20px",marginBottom:10}}>
+            <span style={{fontSize:30,fontWeight:900,color:"#fff",fontFamily:"'DM Sans',sans-serif",letterSpacing:"-1px"}}>
+              POW<span style={{borderLeft:"3px solid #fff",paddingLeft:6,marginLeft:3}}>GEN</span>
+            </span>
+          </div>
+          <div style={{fontSize:10,fontWeight:700,letterSpacing:"0.22em",color:"rgba(255,255,255,0.38)",textTransform:"uppercase"}}>SOLUCIONES ENERGÉTICAS</div>
+          <div style={{fontSize:13,color:"rgba(255,255,255,0.3)",marginTop:14}}>Plataforma de Ventas</div>
+        </div>
+        <InpTxt label="Usuario" value={u} onChange={e=>setU(e.target.value)} placeholder="Tu usuario"/>
+        <div>
+          <label className="block text-xs font-bold tracking-widest uppercase mb-2" style={{color:"rgba(255,255,255,0.4)"}}>Contraseña</label>
+          <div className="relative">
+            <input type={show?"text":"password"} value={p} onChange={e=>setP(e.target.value)} onKeyDown={e=>e.key==="Enter"&&go()} placeholder="••••••••"
+              className="w-full rounded-xl px-4 py-3 pr-12 text-sm outline-none" style={{background:"rgba(255,255,255,0.07)",border:"1px solid rgba(255,255,255,0.12)",color:"#fff"}}/>
+            <button onClick={()=>setShow(v=>!v)} style={{position:"absolute",right:12,top:10,color:"rgba(255,255,255,0.4)",fontSize:16,padding:4}}>{show?"🙈":"👁️"}</button>
+          </div>
+        </div>
+        {err&&<div className="rounded-xl px-4 py-2.5 text-sm" style={{background:"rgba(239,68,68,0.15)",color:"#fca5a5",border:"1px solid rgba(239,68,68,0.3)"}}>{err}</div>}
+        <button onClick={go} className="w-full py-3 rounded-xl font-black text-sm tracking-wide hover:brightness-110 transition-all"
+          style={{background:POWGEN_BLUE,color:"#fff",fontSize:15}}>Ingresar →</button>
+        <div className="pt-2 space-y-1.5" style={{borderTop:"1px solid rgba(255,255,255,0.07)",marginTop:8}}>
+          <div className="text-xs text-center" style={{color:"rgba(255,255,255,0.25)"}}>Perfiles disponibles</div>
+          {MAIN_PROFILES.map(mp=>(
+            <div key={mp.username} className="flex justify-between text-xs px-2" style={{color:"rgba(255,255,255,0.2)"}}>
+              <span>{mp.name}</span><span>@{mp.username}</span>
+            </div>
+          ))}
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
+// ─── ASSISTANT SUB-LOGIN (elige sub-perfil) ───────────────────────────────────
+function AssistantSelector({sellers,onSeller,onBack}){
+  const [u,setU]=useState("");
+  const [p,setP]=useState("");
+  const [err,setErr]=useState("");
+  const [show,setShow]=useState(false);
+
+  function go(){
+    const found=sellers.find(s=>s.username===u.trim().toLowerCase()&&s.password===p);
+    if(found){setErr("");onSeller(found);}
+    else setErr("Usuario o contraseña incorrectos");
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center relative overflow-hidden"
+      style={{background:`linear-gradient(148deg,${POWGEN_BLUE} 0%,${POWGEN_BLUE} 55%,#f0f2f5 55%,#f0f2f5 100%)`}}>
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" style={{zIndex:0}}>
+        <svg viewBox="0 0 900 260" style={{width:"70vw",maxWidth:800,opacity:0.05}} fill="none">
+          <rect x="5" y="5" width="890" height="160" rx="20" stroke="white" strokeWidth="9"/>
+          <text x="55" y="124" fontFamily="'DM Sans',Arial,sans-serif" fontWeight="900" fontSize="118" fill="white">POW</text>
+          <line x1="448" y1="10" x2="448" y2="160" stroke="white" strokeWidth="9"/>
+          <text x="462" y="124" fontFamily="'DM Sans',Arial,sans-serif" fontWeight="900" fontSize="118" fill="white">GEN</text>
+        </svg>
+      </div>
+      <motion.div initial={{opacity:0,scale:.96}} animate={{opacity:1,scale:1}}
+        className="relative z-10 w-full max-w-lg mx-4 rounded-3xl p-8"
+        style={{background:"rgba(5,10,25,0.93)",border:"1px solid rgba(255,255,255,0.1)"}}>
+        <div className="text-center mb-7">
+          <div style={{display:"inline-flex",border:"2px solid rgba(255,255,255,0.65)",borderRadius:10,padding:"6px 16px",marginBottom:10}}>
+            <span style={{fontSize:22,fontWeight:900,color:"#fff",fontFamily:"'DM Sans',sans-serif"}}>POW<span style={{borderLeft:"2px solid rgba(255,255,255,0.65)",paddingLeft:5,marginLeft:3}}>GEN</span></span>
+          </div>
+          <div className="text-white font-bold text-lg mt-2">Asistencia de Ventas</div>
+          <div style={{color:"rgba(255,255,255,0.4)",fontSize:13,marginTop:4}}>Ingresá con tu usuario personal</div>
+        </div>
+
+        {/* Quick pick grid */}
+        <div className="grid grid-cols-4 gap-2 mb-6">
+          {sellers.map(s=>(
+            <button key={s.username} onClick={()=>setU(s.username)}
+              className="rounded-xl p-3 text-center transition-all hover:scale-[1.04]"
+              style={{background:u===s.username?"rgba(11,90,131,0.5)":"rgba(255,255,255,0.05)",border:`1px solid ${u===s.username?"rgba(11,90,131,0.8)":"rgba(255,255,255,0.08)"}`}}>
+              <Av initials={s.avatar} size={30}/>
+              <div style={{color:"rgba(255,255,255,0.7)",fontSize:11,marginTop:5,fontWeight:600}}>{s.name}</div>
+            </button>
+          ))}
+        </div>
+
+        <div className="space-y-4">
+          <InpTxt label="Usuario" value={u} onChange={e=>setU(e.target.value)} placeholder="brenda1, demis1..."/>
+          <div>
+            <label className="block text-xs font-bold tracking-widest uppercase mb-2" style={{color:"rgba(255,255,255,0.4)"}}>Contraseña</label>
+            <div className="relative">
+              <input type={show?"text":"password"} value={p} onChange={e=>setP(e.target.value)} onKeyDown={e=>e.key==="Enter"&&go()} placeholder="••••••••"
+                className="w-full rounded-xl px-4 py-3 pr-12 text-sm outline-none" style={{background:"rgba(255,255,255,0.07)",border:"1px solid rgba(255,255,255,0.12)",color:"#fff"}}/>
+              <button onClick={()=>setShow(v=>!v)} style={{position:"absolute",right:12,top:10,color:"rgba(255,255,255,0.4)",fontSize:16,padding:4}}>{show?"🙈":"👁️"}</button>
+            </div>
+          </div>
+          {err&&<div className="rounded-xl px-4 py-2.5 text-sm" style={{background:"rgba(239,68,68,0.15)",color:"#fca5a5",border:"1px solid rgba(239,68,68,0.3)"}}>{err}</div>}
+          <div className="flex gap-3">
+            <button onClick={onBack} className="px-5 py-3 rounded-xl font-bold text-sm" style={{background:"rgba(255,255,255,0.07)",color:"rgba(255,255,255,0.6)"}}>← Atrás</button>
+            <button onClick={go} className="flex-1 py-3 rounded-xl font-black text-sm hover:brightness-110 transition-all" style={{background:POWGEN_BLUE,color:"#fff"}}>Ingresar →</button>
+          </div>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
+// ─── SIDEBAR ──────────────────────────────────────────────────────────────────
+const NAV = [
+  {key:"clientes",    label:"Clientes",        icon:"🏢"},
+  {key:"cotizaciones",label:"Cotizaciones",     icon:"📋"},
+  {key:"nueva-cot",   label:"Nueva cotización", icon:"➕"},
+  {key:"vendedores",  label:"Vendedores",       icon:"👥"},
+  {key:"pipeline",    label:"Pipeline",         icon:"🔀"},
+  {key:"dashboard",   label:"Dashboard",        icon:"📊"},
+];
+
+function Sidebar({cur,setCur,user,onLogout}){
+  return (
+    <aside style={{background:"linear-gradient(180deg,#060c1c 0%,#091528 100%)",borderRight:"1px solid rgba(255,255,255,0.07)",width:250}} className="fixed left-0 top-0 h-screen flex flex-col z-40">
+      <div className="px-5 pt-6 pb-4">
+        <div style={{display:"inline-flex",border:"2px solid rgba(255,255,255,0.65)",borderRadius:9,padding:"5px 14px",marginBottom:8}}>
+          <span style={{fontSize:17,fontWeight:900,color:"#fff",fontFamily:"'DM Sans',sans-serif",letterSpacing:"-0.5px"}}>
+            POW<span style={{borderLeft:"2px solid rgba(255,255,255,0.65)",paddingLeft:5,marginLeft:3}}>GEN</span>
+          </span>
+        </div>
+        <div style={{fontSize:9,fontWeight:700,letterSpacing:"0.2em",color:"rgba(255,255,255,0.3)",textTransform:"uppercase"}}>Ventas</div>
+        <div className="mt-4 h-px" style={{background:"rgba(255,255,255,0.07)"}}/>
+      </div>
+      <nav className="flex-1 px-2.5 space-y-0.5">
+        {NAV.map(item=>(
+          <button key={item.key} onClick={()=>setCur(item.key)}
+            className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-left transition-all"
+            style={{background:cur===item.key?"rgba(11,90,131,0.35)":"transparent",color:cur===item.key?"#60a5fa":"rgba(255,255,255,0.48)",fontWeight:cur===item.key?700:400,fontSize:13.5}}>
+            <span style={{fontSize:15}}>{item.icon}</span>
+            {item.label}
+            {cur===item.key&&<div className="ml-auto w-1.5 h-1.5 rounded-full bg-blue-400"/>}
+          </button>
+        ))}
+      </nav>
+      <div className="px-4 py-4" style={{borderTop:"1px solid rgba(255,255,255,0.07)"}}>
+        <div className="flex items-center gap-3">
+          <Av initials={user.avatar||user.name?.[0]||"?"} size={30}/>
+          <div className="flex-1 min-w-0">
+            <div className="text-sm font-bold text-white truncate">{user.name}</div>
+            <div style={{fontSize:11,color:"rgba(255,255,255,0.33)"}} className="truncate">@{user.username}</div>
+          </div>
+          <button onClick={onLogout} title="Salir" style={{color:"rgba(255,255,255,0.35)",fontSize:16}} className="hover:text-red-400 transition-colors p-1">⏻</button>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+// ─── ONEDRIVE PANEL ───────────────────────────────────────────────────────────
+function OneDrivePanel(){
+  const [folder,setFolder]=useState(ONEDRIVE_FOLDERS[0]);
+  const [search,setSearch]=useState("");
+  const files=ONEDRIVE_FILES.filter(f=>f.folder===folder&&[f.name,f.modelo].join(" ").toLowerCase().includes(search.toLowerCase()));
+  const brands=[...new Set(ONEDRIVE_FILES.filter(f=>f.folder===folder).map(f=>f.brand))];
+  return (
+    <div className="rounded-2xl overflow-hidden" style={{border:"1px solid rgba(255,255,255,0.1)"}}>
+      <div className="px-5 py-4 flex items-center justify-between gap-4 flex-wrap" style={{background:"rgba(11,90,131,0.22)",borderBottom:"1px solid rgba(255,255,255,0.08)"}}>
+        <div className="flex items-center gap-2">
+          <span style={{fontSize:20}}>☁️</span>
+          <div>
+            <div className="text-sm font-bold text-white">OneDrive · Archivos importados</div>
+            <div style={{color:"rgba(255,255,255,0.4)",fontSize:12}}>{ONEDRIVE_FILES.length} archivos · {ONEDRIVE_FOLDERS.length} carpetas</div>
+          </div>
+        </div>
+        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar archivo..."
+          className="rounded-xl px-3 py-1.5 text-xs outline-none" style={{background:"rgba(255,255,255,0.07)",border:"1px solid rgba(255,255,255,0.1)",color:"#fff",width:200}}/>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"210px 1fr"}}>
+        <div style={{borderRight:"1px solid rgba(255,255,255,0.07)",padding:"10px 6px",background:"rgba(0,0,0,0.18)",maxHeight:360,overflowY:"auto"}}>
+          {ONEDRIVE_FOLDERS.map(f=>(
+            <button key={f} onClick={()=>{setFolder(f);setSearch("");}}
+              className="w-full text-left rounded-xl px-3 py-2 mb-1 text-xs font-medium transition-all"
+              style={{background:folder===f?"rgba(11,90,131,0.45)":"transparent",color:folder===f?"#60a5fa":"rgba(255,255,255,0.48)",fontWeight:folder===f?700:400}}>
+              📁 {f}
+            </button>
+          ))}
+        </div>
+        <div style={{padding:"12px",maxHeight:360,overflowY:"auto"}}>
+          {brands.map(brand=>{
+            const bF=files.filter(f=>f.brand===brand);
+            if(!bF.length)return null;
+            return (
+              <div key={brand} className="mb-4">
+                <div className="text-xs font-bold tracking-wider uppercase mb-2" style={{color:"rgba(255,255,255,0.32)"}}>{brand}</div>
+                <div className="space-y-1">
+                  {bF.map((file,i)=>{
+                    const fi=fileIcon(file.name);
+                    return (
+                      <div key={i} className="flex items-center gap-3 rounded-xl px-3 py-2 transition-all hover:bg-white/5" style={{border:"1px solid rgba(255,255,255,0.05)"}}>
+                        <span style={{fontSize:16}}>{fi.icon}</span>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-xs font-medium text-white truncate">{file.name}</div>
+                          {file.modelo!=="General"&&<div style={{color:"rgba(255,255,255,0.33)",fontSize:11}}>Modelo: {file.modelo}</div>}
+                        </div>
+                        <Bdg label={fi.label} color={fi.color}/>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+          {files.length===0&&<div className="text-xs py-8 text-center" style={{color:"rgba(255,255,255,0.3)"}}>Sin resultados</div>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── CLIENTES ─────────────────────────────────────────────────────────────────
+function Clientes({clients,setClients,sellers}){
+  const [search,setSearch]=useState("");
+  const [showNew,setShowNew]=useState(false);
+  const [detail,setDetail]=useState(null);
+  const [tab,setTab]=useState("clientes");
+  const emptyForm={nombre:"",sector:"",contacto:"",email:"",tel:"",estado:"Prospecto",vendedor:""};
+  const [form,setForm]=useState(emptyForm);
+
+  const filtered=clients.filter(c=>[c.nombre,c.sector,c.contacto,c.email].join(" ").toLowerCase().includes(search.toLowerCase()));
+
+  function save(){
+    if(!form.nombre)return;
+    setClients(prev=>[...prev,{...form,id:Date.now()}]);
+    setForm(emptyForm);
+    setShowNew(false);
+  }
+
+  const sellerName=u=>sellers.find(s=>s.username===u)?.name||u;
+  const sellerAv=u=>sellers.find(s=>s.username===u)?.avatar||"??";
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div><h2 className="text-2xl font-black text-white">Clientes</h2><p className="text-sm mt-1" style={{color:"rgba(255,255,255,0.45)"}}>{clients.length} registrados</p></div>
+        <div className="flex gap-3">
+          <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar..."
+            className="rounded-xl px-4 py-2 text-sm outline-none" style={{background:"rgba(255,255,255,0.07)",border:"1px solid rgba(255,255,255,0.1)",color:"#fff",width:190}}/>
+          <button onClick={()=>setShowNew(true)} className="px-4 py-2 rounded-xl text-sm font-bold hover:brightness-110 transition-all" style={{background:POWGEN_BLUE,color:"#fff"}}>+ Nuevo</button>
+        </div>
+      </div>
+      <div className="flex gap-2">
+        {[["clientes","🏢 Clientes"],["onedrive","☁️ OneDrive"]].map(([k,l])=>(
+          <button key={k} onClick={()=>setTab(k)} className="px-5 py-2 rounded-xl text-sm font-bold transition-all"
+            style={{background:tab===k?POWGEN_BLUE:"rgba(255,255,255,0.06)",color:tab===k?"#fff":"rgba(255,255,255,0.5)"}}>{l}</button>
+        ))}
+      </div>
+      {tab==="onedrive"?<OneDrivePanel/>:(
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((c,i)=>(
+            <motion.div key={c.id} initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{delay:i*.04}}
+              onClick={()=>setDetail(c)} className="rounded-2xl p-5 cursor-pointer hover:scale-[1.01] transition-all"
+              style={{background:"rgba(255,255,255,0.05)",border:"1px solid rgba(255,255,255,0.08)"}}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex-1"><div className="font-bold text-white leading-tight">{c.nombre}</div><div className="text-xs mt-1" style={{color:"rgba(255,255,255,0.4)"}}>{c.sector}</div></div>
+                <Bdg label={c.estado} color={SC[c.estado]||"#888"}/>
+              </div>
+              <div className="mt-3 space-y-1">
+                <div className="text-xs" style={{color:"rgba(255,255,255,0.55)"}}>👤 {c.contacto}</div>
+                <div className="text-xs" style={{color:"rgba(255,255,255,0.4)"}}>✉️ {c.email}</div>
+                <div className="text-xs" style={{color:"rgba(255,255,255,0.4)"}}>📞 {c.tel}</div>
+              </div>
+              {c.vendedor&&<div className="flex items-center gap-2 mt-3 pt-3" style={{borderTop:"1px solid rgba(255,255,255,0.07)"}}><Av initials={sellerAv(c.vendedor)} size={22}/><span className="text-xs" style={{color:"rgba(255,255,255,0.4)"}}>{sellerName(c.vendedor)}</span></div>}
+            </motion.div>
+          ))}
+        </div>
+      )}
+
+      <AnimatePresence>
+        {showNew&&(
+          <motion.div initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{background:"rgba(0,0,0,0.78)"}} onClick={()=>setShowNew(false)}>
+            <motion.div initial={{scale:.95}} animate={{scale:1}} exit={{scale:.95}} onClick={e=>e.stopPropagation()} className="rounded-3xl p-7 w-full max-w-lg space-y-4" style={{background:"#091528",border:"1px solid rgba(255,255,255,0.1)",maxHeight:"90vh",overflowY:"auto"}}>
+              <div className="text-xl font-black text-white">Nuevo cliente</div>
+              {[{l:"Razón social",k:"nombre"},{l:"Sector",k:"sector"},{l:"Contacto",k:"contacto"},{l:"Email",k:"email"},{l:"Teléfono",k:"tel"}].map(f=>(
+                <InpTxt key={f.k} label={f.l} value={form[f.k]} onChange={e=>setForm({...form,[f.k]:e.target.value})}/>
+              ))}
+              <div>
+                <label className="block text-xs font-bold tracking-widest uppercase mb-2" style={{color:"rgba(255,255,255,0.4)"}}>Vendedor</label>
+                <select value={form.vendedor} onChange={e=>setForm({...form,vendedor:e.target.value})} className="w-full rounded-xl px-4 py-3 text-sm outline-none" style={{background:"rgba(255,255,255,0.07)",border:"1px solid rgba(255,255,255,0.12)",color:"#fff"}}>
+                  <option value="">Sin asignar</option>
+                  {sellers.map(s=><option key={s.username} value={s.username}>{s.name}</option>)}
+                </select>
+              </div>
+              <div className="flex gap-3 pt-1">
+                <button onClick={save} className="flex-1 py-2.5 rounded-xl font-bold text-sm" style={{background:POWGEN_BLUE,color:"#fff"}}>Guardar</button>
+                <button onClick={()=>setShowNew(false)} className="flex-1 py-2.5 rounded-xl font-bold text-sm" style={{background:"rgba(255,255,255,0.07)",color:"rgba(255,255,255,0.6)"}}>Cancelar</button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {detail&&(
+          <motion.div initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{background:"rgba(0,0,0,0.78)"}} onClick={()=>setDetail(null)}>
+            <motion.div initial={{scale:.95}} animate={{scale:1}} exit={{scale:.95}} onClick={e=>e.stopPropagation()} className="rounded-3xl p-7 w-full max-w-md" style={{background:"#091528",border:"1px solid rgba(255,255,255,0.1)"}}>
+              <div className="flex items-start justify-between mb-5">
+                <div><div className="text-xl font-black text-white">{detail.nombre}</div><div className="text-sm mt-1" style={{color:"rgba(255,255,255,0.4)"}}>{detail.sector}</div></div>
+                <Bdg label={detail.estado} color={SC[detail.estado]||"#888"}/>
+              </div>
+              <div className="space-y-2">
+                {[["Contacto",detail.contacto],["Email",detail.email],["Teléfono",detail.tel],["Vendedor",sellerName(detail.vendedor)]].map(([k,v])=>(
+                  <div key={k} className="flex justify-between text-sm py-2" style={{borderBottom:"1px solid rgba(255,255,255,0.06)"}}><span style={{color:"rgba(255,255,255,0.4)"}}>{k}</span><span className="text-white font-medium">{v}</span></div>
+                ))}
+              </div>
+              <button onClick={()=>setDetail(null)} className="w-full mt-5 py-2.5 rounded-xl font-bold text-sm" style={{background:"rgba(255,255,255,0.07)",color:"rgba(255,255,255,0.6)"}}>Cerrar</button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+// ─── COTIZACIONES (archivo upload + buscador) ──────────────────────────────────
+function Cotizaciones(){
+  const [search,setSearch]=useState("");
+  const [files,setFiles]=useState([]);
+  const [dragOver,setDragOver]=useState(false);
+  const fileRef=useRef();
+
+  function handleFiles(incoming){
+    const allowed=["pdf","docx","doc","pptx","ppt","xlsx","xls"];
+    const arr=Array.from(incoming).filter(f=>{
+      const ext=f.name.split(".").pop().toLowerCase();
+      return allowed.includes(ext);
+    });
+    const mapped=arr.map(f=>({
+      id:Date.now()+Math.random(),
+      name:f.name,
+      size:f.size,
+      type:f.type,
+      date:new Date().toLocaleDateString("es-AR"),
+      rawFile:f,
+    }));
+    setFiles(prev=>[...prev,...mapped]);
+  }
+
+  const filtered=files.filter(f=>f.name.toLowerCase().includes(search.toLowerCase()));
+
+  function remove(id){setFiles(prev=>prev.filter(f=>f.id!==id));}
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div><h2 className="text-2xl font-black text-white">Cotizaciones</h2><p className="text-sm mt-1" style={{color:"rgba(255,255,255,0.45)"}}>Cargá y buscá tus archivos de cotización</p></div>
+      </div>
+
+      {/* Search */}
+      <div className="relative">
+        <span className="absolute left-4 top-3.5 text-base" style={{color:"rgba(255,255,255,0.35)"}}>🔍</span>
+        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar archivo de cotización..."
+          className="w-full rounded-2xl pl-11 pr-5 py-3.5 text-sm outline-none"
+          style={{background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)",color:"#fff",fontSize:15}}/>
+      </div>
+
+      {/* Drop zone */}
+      <div
+        onDragOver={e=>{e.preventDefault();setDragOver(true);}}
+        onDragLeave={()=>setDragOver(false)}
+        onDrop={e=>{e.preventDefault();setDragOver(false);handleFiles(e.dataTransfer.files);}}
+        onClick={()=>fileRef.current?.click()}
+        className="rounded-2xl flex flex-col items-center justify-center gap-3 cursor-pointer transition-all"
+        style={{
+          border:`2px dashed ${dragOver?"#60a5fa":"rgba(255,255,255,0.15)"}`,
+          background:dragOver?"rgba(11,90,131,0.15)":"rgba(255,255,255,0.03)",
+          padding:"2.5rem 1rem",
+          minHeight:160,
+        }}>
+        <span style={{fontSize:40}}>📂</span>
+        <div className="text-center">
+          <div className="font-bold text-white text-sm">Arrastrá archivos o hacé clic para seleccionar</div>
+          <div className="text-xs mt-1" style={{color:"rgba(255,255,255,0.4)"}}>PDF · Word · PowerPoint · Excel</div>
+        </div>
+        <button className="px-5 py-2 rounded-xl text-sm font-bold hover:brightness-110 transition-all" style={{background:POWGEN_BLUE,color:"#fff"}}>
+          Seleccionar archivos
+        </button>
+        <input ref={fileRef} type="file" multiple accept=".pdf,.docx,.doc,.pptx,.ppt,.xlsx,.xls" className="hidden" onChange={e=>handleFiles(e.target.files)}/>
+      </div>
+
+      {/* File list */}
+      {files.length>0&&(
+        <div className="space-y-3">
+          <div className="text-sm font-bold text-white">{files.length} archivo{files.length!==1?"s":""} cargado{files.length!==1?"s":""}</div>
+          {filtered.length===0&&search&&(
+            <div className="text-sm text-center py-8" style={{color:"rgba(255,255,255,0.35)"}}>Sin resultados para "{search}"</div>
+          )}
+          {filtered.map((file,i)=>{
+            const fi=fileIcon(file.name);
+            const kb=(file.size/1024).toFixed(1);
+            const mb=(file.size/1048576).toFixed(2);
+            const sizeStr=file.size>1048576?`${mb} MB`:`${kb} KB`;
+            return (
+              <motion.div key={file.id} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:i*.03}}
+                className="flex items-center gap-4 rounded-2xl px-5 py-4"
+                style={{background:"rgba(255,255,255,0.05)",border:"1px solid rgba(255,255,255,0.08)"}}>
+                <span style={{fontSize:28}}>{fi.icon}</span>
+                <div className="flex-1 min-w-0">
+                  <div className="font-bold text-white text-sm truncate">{file.name}</div>
+                  <div className="text-xs mt-0.5" style={{color:"rgba(255,255,255,0.4)"}}>{sizeStr} · Subido el {file.date}</div>
+                </div>
+                <Bdg label={fi.label} color={fi.color}/>
+                <button onClick={()=>remove(file.id)} className="rounded-xl px-3 py-1.5 text-xs font-bold hover:brightness-110 transition-all" style={{background:"rgba(239,68,68,0.15)",color:"#fca5a5",border:"1px solid rgba(239,68,68,0.2)"}}>Eliminar</button>
+              </motion.div>
+            );
+          })}
+        </div>
+      )}
+
+      {files.length===0&&(
+        <div className="text-center py-12" style={{color:"rgba(255,255,255,0.25)",fontSize:13}}>
+          Todavía no hay archivos cargados. Usá el área de arriba para subir cotizaciones.
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── NUEVA COTIZACIÓN ─────────────────────────────────────────────────────────
+function NuevaCot({setCur}){
+  const [form,setForm]=useState({cliente:"",brand:"",modelo:"",monto:"",vendedor:"",notas:""});
+  const [saved,setSaved]=useState(false);
+  const [cotizaciones,setCotizaciones]=useState([]);
+
+  const models=form.brand?(gelByBrand[form.brand]||[]):[];
+  const sel=models.find(m=>m.modelo===form.modelo);
+
+  function save(){
+    if(!form.cliente||!form.modelo)return;
+    const id=`COT-${String(cotizaciones.length+1).padStart(3,"0")}`;
+    setCotizaciones(p=>[...p,{id,...form,fecha:new Date().toLocaleDateString("es-AR")}]);
+    setSaved(true);
+    setTimeout(()=>setSaved(false),2000);
+    setForm({cliente:"",brand:"",modelo:"",monto:"",vendedor:"",notas:""});
+  }
+
+  return (
+    <div className="max-w-2xl space-y-5">
+      <div><h2 className="text-2xl font-black text-white">Nueva cotización</h2><p className="text-sm mt-1" style={{color:"rgba(255,255,255,0.45)"}}>Completá los datos</p></div>
+      <div className="rounded-2xl p-6 space-y-5" style={{background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.08)"}}>
+        <InpTxt label="Cliente" value={form.cliente} onChange={e=>setForm({...form,cliente:e.target.value})} placeholder="Razón social"/>
+        <div>
+          <label className="block text-xs font-bold tracking-widest uppercase mb-2" style={{color:"rgba(255,255,255,0.4)"}}>Marca</label>
+          <select value={form.brand} onChange={e=>setForm({...form,brand:e.target.value,modelo:""})} className="w-full rounded-xl px-4 py-3 text-sm outline-none" style={{background:"rgba(255,255,255,0.07)",border:"1px solid rgba(255,255,255,0.12)",color:form.brand?"#fff":"rgba(255,255,255,0.4)"}}>
+            <option value="">Seleccionar marca...</option>
+            {Object.keys(gelByBrand).map(b=><option key={b} value={b}>{b}</option>)}
+          </select>
+        </div>
+        {form.brand&&(
+          <div>
+            <label className="block text-xs font-bold tracking-widest uppercase mb-2" style={{color:"rgba(255,255,255,0.4)"}}>Modelo</label>
+            <select value={form.modelo} onChange={e=>setForm({...form,modelo:e.target.value})} className="w-full rounded-xl px-4 py-3 text-sm outline-none" style={{background:"rgba(255,255,255,0.07)",border:"1px solid rgba(255,255,255,0.12)",color:form.modelo?"#fff":"rgba(255,255,255,0.4)"}}>
+              <option value="">Seleccionar modelo...</option>
+              {models.map(m=><option key={m.modelo} value={m.modelo}>{m.modelo} · {m.prime} kVA prime / {m.standby} kVA standby</option>)}
+            </select>
+          </div>
+        )}
+        {sel&&(
+          <motion.div initial={{opacity:0,height:0}} animate={{opacity:1,height:"auto"}} className="rounded-xl p-4 grid grid-cols-3 gap-4" style={{background:"rgba(11,90,131,0.15)",border:"1px solid rgba(11,90,131,0.3)"}}>
+            {[["Prime",`${sel.prime} kVA`],["Standby",`${sel.standby} kVA`],["Combustible",sel.combustible]].map(([k,v])=>(
+              <div key={k}><div className="text-xs" style={{color:"rgba(255,255,255,0.4)"}}>{k}</div><div className="text-sm font-bold text-blue-300 mt-0.5">{v}</div></div>
+            ))}
+          </motion.div>
+        )}
+        <InpTxt label="Monto (USD)" value={form.monto} onChange={e=>setForm({...form,monto:e.target.value})} placeholder="0" type="number"/>
+        <InpTxt label="Vendedor asignado" value={form.vendedor} onChange={e=>setForm({...form,vendedor:e.target.value})} placeholder="Nombre del vendedor"/>
+        <div>
+          <label className="block text-xs font-bold tracking-widest uppercase mb-2" style={{color:"rgba(255,255,255,0.4)"}}>Notas</label>
+          <textarea value={form.notas} onChange={e=>setForm({...form,notas:e.target.value})} rows={3} className="w-full rounded-xl px-4 py-3 text-sm outline-none resize-none" style={{background:"rgba(255,255,255,0.07)",border:"1px solid rgba(255,255,255,0.12)",color:"#fff"}}/>
+        </div>
+        <button onClick={save} className="w-full py-3 rounded-xl font-black text-sm tracking-wide hover:brightness-110 transition-all" style={{background:saved?"#10b981":POWGEN_BLUE,color:"#fff"}}>
+          {saved?"✓ Cotización guardada":"Guardar cotización"}
+        </button>
+      </div>
+      {cotizaciones.length>0&&(
+        <div className="rounded-2xl p-5 space-y-3" style={{background:"rgba(255,255,255,0.03)",border:"1px solid rgba(255,255,255,0.07)"}}>
+          <div className="text-sm font-bold text-white">Cotizaciones generadas en esta sesión</div>
+          {cotizaciones.map(c=>(
+            <div key={c.id} className="flex items-center gap-4 rounded-xl px-4 py-3" style={{background:"rgba(255,255,255,0.05)",border:"1px solid rgba(255,255,255,0.07)"}}>
+              <div className="font-mono text-xs font-bold" style={{color:"#60a5fa"}}>{c.id}</div>
+              <div className="flex-1"><div className="text-sm font-bold text-white">{c.cliente}</div><div className="text-xs" style={{color:"rgba(255,255,255,0.4)"}}>{c.brand} · {c.modelo}</div></div>
+              <div className="text-sm font-bold text-white">{c.monto?fmt(Number(c.monto)):"-"}</div>
+              <div className="text-xs" style={{color:"rgba(255,255,255,0.35)"}}>{c.fecha}</div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── VENDEDORES (editable, sin datos previos) ─────────────────────────────────
+function Vendedores({sellers,setSellers}){
+  const [showNew,setShowNew]=useState(false);
+  const [editId,setEditId]=useState(null);
+  const emptyForm={name:"",username:"",password:"",avatar:""};
+  const [form,setForm]=useState(emptyForm);
+  const [editForm,setEditForm]=useState(emptyForm);
+
+  function addSeller(){
+    if(!form.name||!form.username)return;
+    const av=form.avatar||(form.name.split(" ").map(w=>w[0]).join("").toUpperCase().slice(0,2));
+    setSellers(prev=>[...prev,{...form,avatar:av,id:Date.now()}]);
+    setForm(emptyForm);
+    setShowNew(false);
+  }
+
+  function startEdit(s){
+    setEditId(s.username);
+    setEditForm({name:s.name,username:s.username,password:s.password||"",avatar:s.avatar});
+  }
+
+  function saveEdit(){
+    setSellers(prev=>prev.map(s=>s.username===editId?{...s,...editForm,avatar:editForm.avatar||(editForm.name.split(" ").map(w=>w[0]).join("").toUpperCase().slice(0,2))}:s));
+    setEditId(null);
+  }
+
+  function deleteSeller(username){
+    setSellers(prev=>prev.filter(s=>s.username!==username));
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center justify-between flex-wrap gap-4">
+        <div><h2 className="text-2xl font-black text-white">Vendedores</h2><p className="text-sm mt-1" style={{color:"rgba(255,255,255,0.45)"}}>{sellers.length} perfiles activos</p></div>
+        <button onClick={()=>setShowNew(true)} className="px-4 py-2 rounded-xl text-sm font-bold hover:brightness-110 transition-all" style={{background:POWGEN_BLUE,color:"#fff"}}>+ Agregar vendedor</button>
+      </div>
+
+      {sellers.length===0&&(
+        <div className="rounded-2xl flex flex-col items-center justify-center gap-3 py-20" style={{background:"rgba(255,255,255,0.03)",border:"2px dashed rgba(255,255,255,0.1)"}}>
+          <span style={{fontSize:40}}>👥</span>
+          <div className="text-white font-bold">Sin vendedores todavía</div>
+          <div style={{color:"rgba(255,255,255,0.4)",fontSize:13}}>Hacé clic en "+ Agregar vendedor" para crear el primero</div>
+        </div>
+      )}
+
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {sellers.map((s,i)=>(
+          <motion.div key={s.username} initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{delay:i*.05}}
+            className="rounded-2xl p-5" style={{background:"rgba(255,255,255,0.05)",border:"1px solid rgba(255,255,255,0.08)"}}>
+            {editId===s.username?(
+              <div className="space-y-3">
+                <div className="text-sm font-bold text-white mb-2">Editando perfil</div>
+                {[{l:"Nombre",k:"name"},{l:"Usuario",k:"username"},{l:"Contraseña",k:"password"},{l:"Iniciales (avatar)",k:"avatar"}].map(f=>(
+                  <div key={f.k}>
+                    <label className="block text-xs font-bold tracking-widest uppercase mb-1" style={{color:"rgba(255,255,255,0.4)"}}>{f.l}</label>
+                    <input value={editForm[f.k]} onChange={e=>setEditForm({...editForm,[f.k]:e.target.value})}
+                      className="w-full rounded-xl px-3 py-2 text-sm outline-none" style={{background:"rgba(255,255,255,0.07)",border:"1px solid rgba(255,255,255,0.12)",color:"#fff"}}/>
+                  </div>
+                ))}
+                <div className="flex gap-2 pt-1">
+                  <button onClick={saveEdit} className="flex-1 py-2 rounded-xl font-bold text-xs" style={{background:POWGEN_BLUE,color:"#fff"}}>Guardar</button>
+                  <button onClick={()=>setEditId(null)} className="flex-1 py-2 rounded-xl font-bold text-xs" style={{background:"rgba(255,255,255,0.07)",color:"rgba(255,255,255,0.6)"}}>Cancelar</button>
+                </div>
+              </div>
+            ):(
+              <>
+                <div className="flex items-center gap-3 mb-4">
+                  <Av initials={s.avatar||(s.name?.[0]||"?")} size={44}/>
+                  <div className="flex-1 min-w-0">
+                    <div className="font-bold text-white">{s.name}</div>
+                    <div style={{color:"rgba(255,255,255,0.35)",fontSize:12}}>@{s.username}</div>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <button onClick={()=>startEdit(s)} className="flex-1 py-2 rounded-xl font-bold text-xs hover:brightness-110 transition-all" style={{background:"rgba(11,90,131,0.3)",color:"#60a5fa",border:"1px solid rgba(11,90,131,0.4)"}}>✏️ Editar</button>
+                  <button onClick={()=>deleteSeller(s.username)} className="flex-1 py-2 rounded-xl font-bold text-xs hover:brightness-110 transition-all" style={{background:"rgba(239,68,68,0.12)",color:"#fca5a5",border:"1px solid rgba(239,68,68,0.2)"}}>🗑️ Eliminar</button>
+                </div>
+              </>
+            )}
+          </motion.div>
+        ))}
+      </div>
+
+      {/* New seller modal */}
+      <AnimatePresence>
+        {showNew&&(
+          <motion.div initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{background:"rgba(0,0,0,0.78)"}} onClick={()=>setShowNew(false)}>
+            <motion.div initial={{scale:.95}} animate={{scale:1}} exit={{scale:.95}} onClick={e=>e.stopPropagation()} className="rounded-3xl p-7 w-full max-w-md space-y-4" style={{background:"#091528",border:"1px solid rgba(255,255,255,0.1)"}}>
+              <div className="text-xl font-black text-white">Nuevo vendedor</div>
+              {[{l:"Nombre completo",k:"name"},{l:"Usuario",k:"username"},{l:"Contraseña",k:"password"},{l:"Iniciales avatar (ej: BR)",k:"avatar"}].map(f=>(
+                <InpTxt key={f.k} label={f.l} value={form[f.k]} onChange={e=>setForm({...form,[f.k]:e.target.value})}/>
+              ))}
+              <div className="flex gap-3 pt-1">
+                <button onClick={addSeller} className="flex-1 py-2.5 rounded-xl font-bold text-sm" style={{background:POWGEN_BLUE,color:"#fff"}}>Agregar</button>
+                <button onClick={()=>setShowNew(false)} className="flex-1 py-2.5 rounded-xl font-bold text-sm" style={{background:"rgba(255,255,255,0.07)",color:"rgba(255,255,255,0.6)"}}>Cancelar</button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+// ─── PIPELINE ─────────────────────────────────────────────────────────────────
+function Pipeline({pipeline,setPipeline}){
+  const [drag,setDrag]=useState(null);
+  const byStage=useMemo(()=>{const m={};PIPELINE_STAGES.forEach(s=>{m[s]=pipeline.filter(p=>p.etapa===s);});return m;},[pipeline]);
+  const stC={Prospecto:"#f59e0b",Contactado:"#3b82f6",Presentación:"#8b5cf6",Negociación:"#f97316",Cerrado:"#10b981"};
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div><h2 className="text-2xl font-black text-white">Pipeline</h2><p style={{color:"rgba(255,255,255,0.45)"}} className="text-sm mt-1">Arrastrá para cambiar etapa</p></div>
+        <div className="text-sm font-bold" style={{color:"#60a5fa"}}>Total: {fmt(pipeline.reduce((s,p)=>s+p.valor,0))}</div>
+      </div>
+      <div className="grid grid-cols-5 gap-3">
+        {PIPELINE_STAGES.map(stage=>(
+          <div key={stage} onDragOver={e=>e.preventDefault()} onDrop={()=>drag&&setPipeline(p=>p.map(x=>x.id===drag?{...x,etapa:stage}:x))}
+            className="rounded-2xl p-3 flex flex-col gap-2" style={{background:"rgba(255,255,255,0.03)",border:`1px solid ${stC[stage]}22`,minHeight:360}}>
+            <div className="flex items-center justify-between mb-1">
+              <div className="text-xs font-bold tracking-wider uppercase" style={{color:stC[stage]}}>{stage}</div>
+              <div className="text-xs rounded-full px-2 py-0.5 font-bold" style={{background:stC[stage]+"20",color:stC[stage]}}>{byStage[stage].length}</div>
+            </div>
+            <div className="text-xs mb-1" style={{color:"rgba(255,255,255,0.3)"}}>{fmt(byStage[stage].reduce((s,p)=>s+p.valor,0))}</div>
+            {byStage[stage].map(card=>(
+              <motion.div key={card.id} layout draggable onDragStart={()=>setDrag(card.id)} onDragEnd={()=>setDrag(null)}
+                whileHover={{scale:1.02}} whileDrag={{scale:1.05,opacity:.8}}
+                className="rounded-xl p-3 cursor-grab active:cursor-grabbing" style={{background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.08)"}}>
+                <div className="text-sm font-bold text-white leading-tight">{card.cliente}</div>
+                <div className="text-xs mt-1" style={{color:"rgba(255,255,255,0.4)"}}>{card.modelo}</div>
+                <div className="text-sm font-black mt-2" style={{color:stC[stage]}}>{fmt(card.valor)}</div>
+              </motion.div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── DASHBOARD (blank editable widgets) ───────────────────────────────────────
+const WIDGET_TYPES = [
+  {key:"text",    label:"📝 Nota de texto",    desc:"Bloque de texto libre"},
+  {key:"kpi",     label:"📊 KPI",              desc:"Número + etiqueta"},
+  {key:"list",    label:"📋 Lista",            desc:"Lista de items editable"},
+  {key:"divider", label:"➖ Separador",        desc:"Línea divisoria"},
+];
+
+function TextWidget({data,onSave,onDelete,editMode}){
+  const [editing,setEditing]=useState(false);
+  const [val,setVal]=useState(data.text||"");
+  function save(){onSave({...data,text:val});setEditing(false);}
+  return (
+    <div className="rounded-2xl p-5 relative" style={{background:"rgba(255,255,255,0.05)",border:"1px solid rgba(255,255,255,0.09)"}}>
+      {editMode&&<div className="absolute top-3 right-3 flex gap-1.5"><button onClick={()=>setEditing(true)} style={{fontSize:14,color:"rgba(255,255,255,0.4)"}} className="hover:text-blue-400">✏️</button><button onClick={onDelete} style={{fontSize:14,color:"rgba(255,255,255,0.4)"}} className="hover:text-red-400">🗑️</button></div>}
+      {editing?(
+        <div className="space-y-2">
+          <textarea value={val} onChange={e=>setVal(e.target.value)} rows={4} className="w-full rounded-xl px-3 py-2 text-sm outline-none resize-none" style={{background:"rgba(255,255,255,0.07)",border:"1px solid rgba(255,255,255,0.12)",color:"#fff"}}/>
+          <div className="flex gap-2"><button onClick={save} className="px-4 py-1.5 rounded-xl text-xs font-bold" style={{background:POWGEN_BLUE,color:"#fff"}}>Guardar</button><button onClick={()=>setEditing(false)} className="px-4 py-1.5 rounded-xl text-xs font-bold" style={{background:"rgba(255,255,255,0.07)",color:"rgba(255,255,255,0.6)"}}>Cancelar</button></div>
+        </div>
+      ):(
+        <div className="text-sm text-white whitespace-pre-wrap min-h-8">{data.text||<span style={{color:"rgba(255,255,255,0.25)"}}>Sin contenido. Hacé clic en ✏️ para editar.</span>}</div>
+      )}
+    </div>
+  );
+}
+
+function KpiWidget({data,onSave,onDelete,editMode}){
+  const [editing,setEditing]=useState(false);
+  const [val,setVal]=useState(data.value||"");
+  const [lbl,setLbl]=useState(data.label||"");
+  function save(){onSave({...data,value:val,label:lbl});setEditing(false);}
+  return (
+    <div className="rounded-2xl p-5 relative" style={{background:"rgba(255,255,255,0.05)",border:"1px solid rgba(255,255,255,0.09)"}}>
+      {editMode&&<div className="absolute top-3 right-3 flex gap-1.5"><button onClick={()=>setEditing(true)} style={{fontSize:14,color:"rgba(255,255,255,0.4)"}} className="hover:text-blue-400">✏️</button><button onClick={onDelete} style={{fontSize:14,color:"rgba(255,255,255,0.4)"}} className="hover:text-red-400">🗑️</button></div>}
+      {editing?(
+        <div className="space-y-2">
+          <InpTxt label="Valor" value={val} onChange={e=>setVal(e.target.value)} placeholder="ej: $125.000"/>
+          <InpTxt label="Etiqueta" value={lbl} onChange={e=>setLbl(e.target.value)} placeholder="ej: Ventas del mes"/>
+          <div className="flex gap-2"><button onClick={save} className="px-4 py-1.5 rounded-xl text-xs font-bold" style={{background:POWGEN_BLUE,color:"#fff"}}>Guardar</button><button onClick={()=>setEditing(false)} className="px-4 py-1.5 rounded-xl text-xs font-bold" style={{background:"rgba(255,255,255,0.07)",color:"rgba(255,255,255,0.6)"}}>Cancelar</button></div>
+        </div>
+      ):(
+        <div>
+          <div className="text-xs font-bold tracking-widest uppercase mb-2" style={{color:"rgba(255,255,255,0.4)"}}>{data.label||<span style={{color:"rgba(255,255,255,0.2)"}}>Etiqueta</span>}</div>
+          <div className="text-3xl font-black text-white">{data.value||<span style={{fontSize:16,color:"rgba(255,255,255,0.2)"}}>–</span>}</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ListWidget({data,onSave,onDelete,editMode}){
+  const [editing,setEditing]=useState(false);
+  const [title,setTitle]=useState(data.title||"");
+  const [items,setItems]=useState(data.items||[""]);
+  function save(){onSave({...data,title,items:items.filter(i=>i.trim())});setEditing(false);}
+  return (
+    <div className="rounded-2xl p-5 relative" style={{background:"rgba(255,255,255,0.05)",border:"1px solid rgba(255,255,255,0.09)"}}>
+      {editMode&&<div className="absolute top-3 right-3 flex gap-1.5"><button onClick={()=>setEditing(true)} style={{fontSize:14,color:"rgba(255,255,255,0.4)"}} className="hover:text-blue-400">✏️</button><button onClick={onDelete} style={{fontSize:14,color:"rgba(255,255,255,0.4)"}} className="hover:text-red-400">🗑️</button></div>}
+      {editing?(
+        <div className="space-y-2">
+          <InpTxt label="Título" value={title} onChange={e=>setTitle(e.target.value)} placeholder="Título de la lista"/>
+          {items.map((item,i)=>(
+            <div key={i} className="flex gap-2">
+              <input value={item} onChange={e=>setItems(items.map((x,j)=>j===i?e.target.value:x))} className="flex-1 rounded-xl px-3 py-2 text-sm outline-none" style={{background:"rgba(255,255,255,0.07)",border:"1px solid rgba(255,255,255,0.12)",color:"#fff"}} placeholder={`Item ${i+1}`}/>
+              <button onClick={()=>setItems(items.filter((_,j)=>j!==i))} style={{color:"rgba(255,255,255,0.4)",fontSize:16}} className="hover:text-red-400">✕</button>
+            </div>
+          ))}
+          <button onClick={()=>setItems([...items,""])} className="text-xs font-bold" style={{color:"#60a5fa"}}>+ Agregar item</button>
+          <div className="flex gap-2 pt-1"><button onClick={save} className="px-4 py-1.5 rounded-xl text-xs font-bold" style={{background:POWGEN_BLUE,color:"#fff"}}>Guardar</button><button onClick={()=>setEditing(false)} className="px-4 py-1.5 rounded-xl text-xs font-bold" style={{background:"rgba(255,255,255,0.07)",color:"rgba(255,255,255,0.6)"}}>Cancelar</button></div>
+        </div>
+      ):(
+        <div>
+          {data.title&&<div className="font-bold text-white mb-3">{data.title}</div>}
+          {(data.items||[]).length>0?(
+            <ul className="space-y-1.5">
+              {(data.items||[]).map((item,i)=>(
+                <li key={i} className="flex items-center gap-2 text-sm" style={{color:"rgba(255,255,255,0.75)"}}>
+                  <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{background:"#60a5fa"}}/>
+                  {item}
+                </li>
+              ))}
+            </ul>
+          ):<span style={{color:"rgba(255,255,255,0.25)",fontSize:13}}>Lista vacía</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DividerWidget({data,onDelete,editMode}){
+  return (
+    <div className="relative flex items-center gap-4 py-2">
+      {editMode&&<button onClick={onDelete} className="absolute -top-2 right-0 text-xs hover:text-red-400" style={{color:"rgba(255,255,255,0.3)"}}>🗑️</button>}
+      <div className="flex-1 h-px" style={{background:"rgba(255,255,255,0.1)"}}/>
+      {data.label&&<span className="text-xs font-bold tracking-widest uppercase" style={{color:"rgba(255,255,255,0.3)",whiteSpace:"nowrap"}}>{data.label}</span>}
+      <div className="flex-1 h-px" style={{background:"rgba(255,255,255,0.1)"}}/>
+    </div>
+  );
+}
+
+function Dashboard(){
+  const [widgets,setWidgets]=useState([]);
+  const [editMode,setEditMode]=useState(false);
+  const [showAdd,setShowAdd]=useState(false);
+
+  function addWidget(type){
+    const id=Date.now();
+    let w={id,type};
+    if(type==="text")    w={...w,text:""};
+    if(type==="kpi")     w={...w,value:"",label:""};
+    if(type==="list")    w={...w,title:"",items:[]};
+    if(type==="divider") w={...w,label:""};
+    setWidgets(prev=>[...prev,w]);
+    setShowAdd(false);
+  }
+
+  function updateWidget(id,data){setWidgets(prev=>prev.map(w=>w.id===id?data:w));}
+  function deleteWidget(id){setWidgets(prev=>prev.filter(w=>w.id!==id));}
+
+  function renderWidget(w){
+    const props={data:w,onSave:d=>updateWidget(w.id,d),onDelete:()=>deleteWidget(w.id),editMode};
+    if(w.type==="text")    return <TextWidget    key={w.id} {...props}/>;
+    if(w.type==="kpi")     return <KpiWidget     key={w.id} {...props}/>;
+    if(w.type==="list")    return <ListWidget     key={w.id} {...props}/>;
+    if(w.type==="divider") return <DividerWidget  key={w.id} {...props}/>;
+    return null;
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center justify-between flex-wrap gap-4">
+        <div>
+          <h2 className="text-2xl font-black text-white">Dashboard</h2>
+          <p className="text-sm mt-1" style={{color:"rgba(255,255,255,0.45)"}}>Tu espacio personalizable</p>
+        </div>
+        <div className="flex gap-3">
+          <button onClick={()=>setEditMode(v=>!v)}
+            className="px-4 py-2 rounded-xl text-sm font-bold transition-all"
+            style={{background:editMode?"rgba(245,158,11,0.2)":"rgba(255,255,255,0.07)",color:editMode?"#f59e0b":"rgba(255,255,255,0.6)",border:editMode?"1px solid rgba(245,158,11,0.3)":"1px solid rgba(255,255,255,0.1)"}}>
+            {editMode?"✓ Salir de edición":"✏️ Editar"}
+          </button>
+          <button onClick={()=>setShowAdd(true)}
+            className="px-4 py-2 rounded-xl text-sm font-bold hover:brightness-110 transition-all"
+            style={{background:POWGEN_BLUE,color:"#fff"}}>
+            + Agregar bloque
+          </button>
+        </div>
+      </div>
+
+      {widgets.length===0&&(
+        <div className="rounded-2xl flex flex-col items-center justify-center gap-4 py-24" style={{background:"rgba(255,255,255,0.03)",border:"2px dashed rgba(255,255,255,0.1)"}}>
+          <span style={{fontSize:48}}>📊</span>
+          <div className="text-center">
+            <div className="text-white font-bold text-lg">Dashboard en blanco</div>
+            <div style={{color:"rgba(255,255,255,0.4)",fontSize:14,marginTop:6}}>Hacé clic en "+ Agregar bloque" para personalizar tu dashboard</div>
+          </div>
+          <button onClick={()=>setShowAdd(true)} className="px-6 py-3 rounded-xl font-bold text-sm hover:brightness-110 transition-all" style={{background:POWGEN_BLUE,color:"#fff"}}>
+            + Agregar primer bloque
+          </button>
+        </div>
+      )}
+
+      <div className="space-y-4">
+        <AnimatePresence>
+          {widgets.map((w,i)=>(
+            <motion.div key={w.id} initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} exit={{opacity:0,scale:.97}} transition={{delay:i*.03}}>
+              {renderWidget(w)}
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
+
+      {/* Add widget modal */}
+      <AnimatePresence>
+        {showAdd&&(
+          <motion.div initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{background:"rgba(0,0,0,0.78)"}} onClick={()=>setShowAdd(false)}>
+            <motion.div initial={{scale:.95}} animate={{scale:1}} exit={{scale:.95}} onClick={e=>e.stopPropagation()} className="rounded-3xl p-7 w-full max-w-md space-y-4" style={{background:"#091528",border:"1px solid rgba(255,255,255,0.1)"}}>
+              <div className="text-xl font-black text-white">Agregar bloque</div>
+              <div className="space-y-2">
+                {WIDGET_TYPES.map(wt=>(
+                  <button key={wt.key} onClick={()=>addWidget(wt.key)}
+                    className="w-full text-left rounded-2xl px-5 py-4 transition-all hover:scale-[1.01] hover:brightness-110"
+                    style={{background:"rgba(255,255,255,0.05)",border:"1px solid rgba(255,255,255,0.09)"}}>
+                    <div className="font-bold text-white text-sm">{wt.label}</div>
+                    <div style={{color:"rgba(255,255,255,0.4)",fontSize:12,marginTop:2}}>{wt.desc}</div>
+                  </button>
+                ))}
+              </div>
+              <button onClick={()=>setShowAdd(false)} className="w-full py-2.5 rounded-xl font-bold text-sm" style={{background:"rgba(255,255,255,0.07)",color:"rgba(255,255,255,0.6)"}}>Cancelar</button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+// ─── APP ROOT ─────────────────────────────────────────────────────────────────
+export default function App(){
+  const [mainUser,  setMainUser]  = useState(null);   // profile logged in (admin/manager/assistant)
+  const [activeUser,setActiveUser]= useState(null);   // actual active user (sub-seller or main)
+  const [step,      setStep]      = useState("login"); // "login" | "sub-login" | "app"
+  const [sellers,   setSellers]   = useState(INITIAL_SELLERS);
+  const [clients,   setClients]   = useState(INIT_CLIENTS);
+  const [pipeline,  setPipeline]  = useState([
+    {id:1,cliente:"Textil Córdoba",      etapa:"Prospecto",   valor:95000, modelo:"SCA 380"},
+    {id:2,cliente:"Cementera Jujuy",     etapa:"Contactado",  valor:310000,modelo:"SCA 770"},
+    {id:3,cliente:"Supermercados Vital", etapa:"Presentación",valor:58000, modelo:"JD 135"},
+    {id:4,cliente:"Acería del Norte",    etapa:"Negociación", valor:185000,modelo:"SCA 550"},
+    {id:5,cliente:"Minera Patagonia",    etapa:"Cerrado",     valor:230000,modelo:"SCA 706"},
+  ]);
+  const [cur,setCur]=useState("clientes");
+
+  function onMainLogin(profile){
+    setMainUser(profile);
+    if(profile.role==="assistant"){
+      setStep("sub-login");
+    } else {
+      // admin or manager go straight in
+      setActiveUser(profile);
+      setStep("app");
+      setCur("clientes");
+    }
+  }
+
+  function onSellerLogin(seller){
+    setActiveUser({...seller,role:"seller"});
+    setStep("app");
+    setCur("clientes");
+  }
+
+  function onLogout(){
+    setMainUser(null);
+    setActiveUser(null);
+    setStep("login");
+    setCur("clientes");
+  }
+
+  if(step==="login")     return <Login onLogin={onMainLogin}/>;
+  if(step==="sub-login") return <AssistantSelector sellers={sellers} onSeller={onSellerLogin} onBack={()=>{setMainUser(null);setStep("login");}}/>;
+
+  const views={
+    clientes:     <Clientes    clients={clients}   setClients={setClients}  sellers={sellers}/>,
+    cotizaciones: <Cotizaciones/>,
+    "nueva-cot":  <NuevaCot    setCur={setCur}/>,
+    vendedores:   <Vendedores  sellers={sellers}   setSellers={setSellers}/>,
+    pipeline:     <Pipeline    pipeline={pipeline} setPipeline={setPipeline}/>,
+    dashboard:    <Dashboard/>,
+  };
+
+  return (
+    <div className="min-h-screen flex" style={{background:"#07101e",fontFamily:"'DM Sans',system-ui,sans-serif"}}>
+      <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;900&display=swap" rel="stylesheet"/>
+      <Sidebar cur={cur} setCur={setCur} user={activeUser} onLogout={onLogout}/>
+      <main className="flex-1 min-h-screen overflow-y-auto relative" style={{marginLeft:250}}>
+        <BgLogo/>
+        <div className="relative z-10 p-8">
+          <AnimatePresence mode="wait">
+            <motion.div key={cur} initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-8}} transition={{duration:.18}}>
+              {views[cur]}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </main>
+    </div>
+  );
+}
